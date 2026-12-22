@@ -1,0 +1,9 @@
+.env*
+*.json
+*.session
+*.zip
+*.png
+teams_session.txt
+Code.md
+.venv/
+__pycache__/

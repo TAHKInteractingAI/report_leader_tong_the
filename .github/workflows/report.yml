@@ -1,0 +1,44 @@
+name: SAM GetReport
+on:
+  schedule:
+    - cron: '10 3 * * *'
+  workflow_dispatch:
+    inputs:
+      send:
+        description: Gửi thật vào GetReport
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: sam-getreport
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+          python -m unittest -v
+      - name: Report Leader
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          TEAMS_SESSION: ${{ secrets.TEAMS_SESSION }}
+          TEAMS_CHAT_URL: ${{ secrets.TEAMS_CHAT_URL }}
+          SEND: ${{ github.event_name == 'schedule' || inputs.send }}
+        run: |
+          if [ "$SEND" = true ]; then
+            python main.py --send
+          else
+            python main.py
+          fi
