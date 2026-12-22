@@ -1,11 +1,11 @@
 name: SAM GetReport
 on:
   schedule:
-    - cron: '10 3 * * *'
+    - cron: "10 3 * * *"
   workflow_dispatch:
     inputs:
       send:
-        description: Gửi thật vào GetReport
+        description: Gửi vào GetReport
         type: boolean
         default: false
 permissions:
@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
           cache: pip
       - run: |
           pip install -r requirements.txt
