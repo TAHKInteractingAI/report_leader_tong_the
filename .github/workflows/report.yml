@@ -1,44 +1,90 @@
-name: SAM GetReport
+name: SAM Bot - GetReport Tổng Thể
+
 on:
+  # Tự động chạy lúc 10:10 sáng mỗi ngày theo giờ Việt Nam (UTC+7 = 03:10 UTC)
   schedule:
     - cron: "10 3 * * *"
+  # Chạy tay từ GitHub Actions (mặc định dry-run an toàn)
   workflow_dispatch:
     inputs:
       send:
-        description: Gửi vào GetReport
+        description: Gửi vào nhóm GetReport
         type: boolean
         default: false
+
+env:
+  TZ: Asia/Ho_Chi_Minh
+
 permissions:
   contents: read
+
 concurrency:
-  group: sam-getreport
+  group: sam-getreport-tong-the
   cancel-in-progress: false
+
 jobs:
-  report:
+  send-overall-report:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Kiểm tra thời gian kích hoạt CI (Asia/Ho_Chi_Minh)
+        run: |
+          sudo timedatectl set-timezone Asia/Ho_Chi_Minh || true
+          TRIGGER_HCM=$(TZ=Asia/Ho_Chi_Minh date '+%Y-%m-%d %H:%M:%S')
+          TRIGGER_UTC=$(TZ=UTC date '+%Y-%m-%d %H:%M:%S')
+          echo "========================================================"
+          echo "⏰ SAM BOT - REPORT TỔNG THỂ (GetReport)"
+          echo " - Sự kiện      : ${{ github.event_name }}"
+          echo " - Giờ UTC      : ${TRIGGER_UTC} UTC"
+          echo " - Giờ Việt Nam : ${TRIGGER_HCM} (Asia/Ho_Chi_Minh)"
+          echo "========================================================"
+
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+
+      - name: Cài đặt Python 3.12
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - run: |
+
+      - name: Nâng cấp Google Chrome lên bản mới nhất
+        run: |
+          sudo apt-get update
+          sudo apt-get --only-upgrade install -y google-chrome-stable || true
+          google-chrome --version
+
+      - name: Cài đặt thư viện & chạy Unit Test
+        run: |
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
-          python -m playwright install --with-deps chromium
           python -m unittest -v
-      - name: Report Leader
+
+      - name: Thực thi SAM Bot
         env:
+          TZ: Asia/Ho_Chi_Minh
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
-          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
           TEAMS_SESSION: ${{ secrets.TEAMS_SESSION }}
-          TEAMS_CHAT_URL: ${{ secrets.TEAMS_CHAT_URL }}
-          SEND: ${{ github.event_name == 'schedule' || inputs.send }}
+          TEAMS_CHAT: ${{ secrets.TEAMS_CHAT || vars.TEAMS_CHAT || 'GetReport' }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID || vars.SPREADSHEET_ID || '1ix1D8qMD6DYTsCWtxevoUfBde8FP2vx_UF_bmKzFBng' }}
+          REPORT_SHEET_NAME: ${{ secrets.REPORT_SHEET_NAME || vars.REPORT_SHEET_NAME || 'tổng thể' }}
+          HEADLESS: "true"
+          SEND: ${{ github.event_name != 'workflow_dispatch' || inputs.send }}
         run: |
           if [ "$SEND" = true ]; then
-            python main.py --send
-          else
             python main.py
+          else
+            python main.py --dry-run
           fi
+
+      - name: Lưu ảnh chụp màn hình (Debug artifacts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: teams-screenshots
+          path: ./*.png
+          if-no-files-found: ignore
+          retention-days: 3
