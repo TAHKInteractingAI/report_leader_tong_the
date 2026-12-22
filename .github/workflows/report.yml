@@ -1,16 +1,21 @@
 name: SAM Bot - GetReport Tổng Thể
 
 on:
-  # Tự động chạy lúc 10:10 sáng mỗi ngày theo giờ Việt Nam (UTC+7 = 03:10 UTC)
   schedule:
-    - cron: "10 3 * * *"
-  # Chạy tay từ GitHub Actions (mặc định dry-run an toàn)
+    - cron: "10 10 * * *"
+      timezone: "Asia/Ho_Chi_Minh"
+
+  # Kích hoạt thủ công trên GitHub Actions (mặc định dry-run an toàn)
   workflow_dispatch:
     inputs:
       send:
-        description: Gửi vào nhóm GetReport
+        description: Gửi thật vào nhóm GetReport
         type: boolean
         default: false
+
+  # Kích hoạt qua webhook từ bên ngoài (ví dụ cron-job.org) nếu cần đúng từng giây
+  repository_dispatch:
+    types: [run-overall-report]
 
 env:
   TZ: Asia/Ho_Chi_Minh
@@ -39,6 +44,12 @@ jobs:
           echo " - Giờ UTC      : ${TRIGGER_UTC} UTC"
           echo " - Giờ Việt Nam : ${TRIGGER_HCM} (Asia/Ho_Chi_Minh)"
           echo "========================================================"
+          {
+            echo "### ⏰ SAM Bot - GetReport Tổng Thể"
+            echo "- **Sự kiện:** \`${{ github.event_name }}\`"
+            echo "- **Giờ Việt Nam (UTC+7):** \`${TRIGGER_HCM}\`"
+            echo "- **Giờ UTC:** \`${TRIGGER_UTC}\`"
+          } >> $GITHUB_STEP_SUMMARY
 
       - name: Checkout mã nguồn
         uses: actions/checkout@v4
