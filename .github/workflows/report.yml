@@ -1,10 +1,6 @@
 name: SAM Bot - GetReport Tổng Thể
 
 on:
-  schedule:
-    - cron: "10 10 * * *"
-      timezone: "Asia/Ho_Chi_Minh"
-
   # Kích hoạt thủ công trên GitHub Actions (mặc định dry-run an toàn)
   workflow_dispatch:
     inputs:
