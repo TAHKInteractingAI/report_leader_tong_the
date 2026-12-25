@@ -1,11 +1,11 @@
-name: SAM Bot - GetReport Tổng Thể
+name: SAM Bot - Tổng Thể
 
 on:
   # Kích hoạt thủ công trên GitHub Actions (mặc định dry-run an toàn)
   workflow_dispatch:
     inputs:
       send:
-        description: Gửi thật vào nhóm GetReport
+        description: Gửi thật vào nhóm Tổng thể
         type: boolean
         default: false
 
@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: sam-getreport-tong-the
+  group: sam-tong-the
   cancel-in-progress: false
 
 jobs:
@@ -35,13 +35,13 @@ jobs:
           TRIGGER_HCM=$(TZ=Asia/Ho_Chi_Minh date '+%Y-%m-%d %H:%M:%S')
           TRIGGER_UTC=$(TZ=UTC date '+%Y-%m-%d %H:%M:%S')
           echo "========================================================"
-          echo "⏰ SAM BOT - REPORT TỔNG THỂ (GetReport)"
+          echo "⏰ SAM BOT - REPORT TỔNG THỂ"
           echo " - Sự kiện      : ${{ github.event_name }}"
           echo " - Giờ UTC      : ${TRIGGER_UTC} UTC"
           echo " - Giờ Việt Nam : ${TRIGGER_HCM} (Asia/Ho_Chi_Minh)"
           echo "========================================================"
           {
-            echo "### ⏰ SAM Bot - GetReport Tổng Thể"
+            echo "### ⏰ SAM Bot - Report Tổng Thể"
             echo "- **Sự kiện:** \`${{ github.event_name }}\`"
             echo "- **Giờ Việt Nam (UTC+7):** \`${TRIGGER_HCM}\`"
             echo "- **Giờ UTC:** \`${TRIGGER_UTC}\`"
@@ -75,8 +75,8 @@ jobs:
           TZ: Asia/Ho_Chi_Minh
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           TEAMS_SESSION: ${{ secrets.TEAMS_SESSION }}
-          TEAMS_CHAT: ${{ secrets.TEAMS_CHAT || vars.TEAMS_CHAT || 'GetReport' }}
-          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID || vars.SPREADSHEET_ID || '1ix1D8qMD6DYTsCWtxevoUfBde8FP2vx_UF_bmKzFBng' }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID || vars.SPREADSHEET_ID }}
+          TEAMS_CHAT: ${{ secrets.TEAMS_CHAT || vars.TEAMS_CHAT || 'iX000s iSSale Tổng Thể BASE.NỆN50k*iCrazyMởRộng' }}
           REPORT_SHEET_NAME: ${{ secrets.REPORT_SHEET_NAME || vars.REPORT_SHEET_NAME || 'tổng thể' }}
           HEADLESS: "true"
           SEND: ${{ github.event_name != 'workflow_dispatch' || inputs.send }}

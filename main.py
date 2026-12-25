@@ -1,5 +1,5 @@
 """
-Entrypoint chạy bot SAM gửi mẫu báo cáo tổng thể lên nhóm GetReport (MS Teams).
+Entrypoint chạy bot SAM gửi mẫu báo cáo tổng thể lên MS Teams.
 """
 import argparse
 import gc
@@ -9,11 +9,11 @@ from src.reporter import run_report_leader
 gc.disable()
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="SAM Bot gửi mẫu Tổng thể lên GetReport")
+    parser = argparse.ArgumentParser(description="SAM Bot gửi mẫu Tổng thể lên MS Teams")
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Kiểm tra đọc Sheet, đăng nhập Teams và mở nhóm GetReport nhưng không gửi tin.",
+        help="Kiểm tra đọc Sheet, đăng nhập Teams và mở nhóm đích nhưng không gửi tin.",
     )
     args = parser.parse_args()
     run_report_leader(dry_run=args.dry_run)

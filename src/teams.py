@@ -3,7 +3,6 @@ import json
 import zlib
 import base64
 import time
-import re
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
@@ -147,6 +146,40 @@ def _activate_chat_item(driver, item_el) -> bool:
     return True
 
 
+def _pick_chat_candidate(elements, clean_chat_name: str):
+    candidates = []
+    for el in elements:
+        try:
+            if not el.is_displayed():
+                continue
+            lines = [x.strip() for x in el.text.splitlines() if x.strip()]
+            if lines and lines[0] in ["Unread", "Chưa đọc"]:
+                lines.pop(0)
+            if not lines:
+                continue
+            txt = lines[0]
+            aria_label = el.get_attribute("aria-label") or ""
+            title_attr = el.get_attribute("title") or ""
+            target_str = (txt + " " + aria_label + " " + title_attr).casefold()
+            candidates.append((el, txt, target_str))
+        except Exception:
+            continue
+
+    # 1. Khớp chính xác tên
+    matched = next((c for c in candidates if c[1].strip().casefold() == clean_chat_name), None)
+    # 2. Khớp chứa đủ tên trong text / aria-label / title
+    if not matched:
+        matched = next((c for c in candidates if clean_chat_name in c[2]), None)
+    # 3. Khớp khi danh sách bên trái bị cắt bằng dấu '...'
+    if not matched:
+        for c in candidates:
+            prefix = c[1].strip().rstrip(".").strip().casefold()
+            if len(prefix) >= 12 and clean_chat_name.startswith(prefix):
+                matched = c
+                break
+    return matched
+
+
 def open_chat(driver, chat_name: str) -> bool:
     ensure_chat_tab(driver)
     dismiss_teams_popups(driver)
@@ -158,34 +191,14 @@ def open_chat(driver, chat_name: str) -> bool:
         'or @role="listitem" '
         'or @role="treeitem"]'
     )
-    clean_chat_name = chat_name.lower().strip()
+    clean_chat_name = chat_name.strip().casefold()
 
     try:
         WebDriverWait(driver, 8).until(
             EC.presence_of_element_located((By.XPATH, chat_item_xpath))
         )
         groups = driver.find_elements(By.XPATH, chat_item_xpath)
-
-        candidates = []
-        for g in groups:
-            lines = [x.strip() for x in g.text.splitlines() if x.strip()]
-            if lines and lines[0] in ["Unread", "Chưa đọc"]:
-                lines.pop(0)
-            if not lines:
-                continue
-            txt = lines[0]
-            aria_label = g.get_attribute("aria-label") or ""
-            title_attr = g.get_attribute("title") or ""
-            target_str = (txt + " " + aria_label + " " + title_attr).lower()
-            candidates.append((g, txt, target_str))
-
-        # Ưu tiên khớp chính xác tên nhóm trước (tránh bấm nhầm nhóm khác chứa chữ 'Report')
-        matched = next((c for c in candidates if c[1].strip().lower() == clean_chat_name), None)
-        if not matched:
-            matched = next(
-                (c for c in candidates if clean_chat_name in c[2]),
-                None,
-            )
+        matched = _pick_chat_candidate(groups, clean_chat_name)
 
         if matched:
             g, txt, _ = matched
@@ -199,7 +212,7 @@ def open_chat(driver, chat_name: str) -> bool:
     except Exception as e:
         print(f"ℹ️ Quét danh sách ngoài ({e}). Chuyển sang tìm qua Filter...")
 
-    # Tìm qua thanh Filter
+    # Tìm qua thanh Filter (hỗ trợ tiếng Việt có dấu qua .casefold() và dự phòng khi có dấu '*')
     try:
         try:
             filter_icon = driver.find_element(
@@ -223,34 +236,33 @@ def open_chat(driver, chat_name: str) -> bool:
                 )
             )
         )
-        search.click()
-        search.send_keys(Keys.CONTROL + "a")
-        search.send_keys(Keys.BACKSPACE)
 
-        print(f"🔍 Đang lọc danh sách với từ khóa: '{chat_name}'...")
-        search.send_keys(chat_name)
-        time.sleep(3)
+        keywords = [chat_name]
+        short_kw = chat_name.split("*")[0].split(".")[0].strip()
+        if short_kw and short_kw not in keywords:
+            keywords.append(short_kw)
+        if "tổng thể" in clean_chat_name and "Tổng Thể" not in keywords:
+            keywords.append("Tổng Thể")
 
-        upper_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        lower_chars = "abcdefghijklmnopqrstuvwxyz"
-        exact_xpath = (
-            f"//*[contains(@data-tid, 'chat-list-item') or contains(@data-tid, 'chat-item') or @role='listitem' or @role='treeitem']"
-            f"[.//*[translate(normalize-space(text()), '{upper_chars}', '{lower_chars}') = '{clean_chat_name}']]"
-        )
-        contains_xpath = (
-            f"//*[contains(@data-tid, 'chat-list-item') or contains(@data-tid, 'chat-item') or @role='listitem' or @role='treeitem']"
-            f"[.//*[contains(translate(text(), '{upper_chars}', '{lower_chars}'), '{clean_chat_name}')]] "
-            f"| //span[contains(translate(normalize-space(text()), '{upper_chars}', '{lower_chars}'), '{clean_chat_name}')]"
-        )
+        matched_filtered = None
+        for kw in keywords:
+            search.click()
+            search.send_keys(Keys.CONTROL + "a")
+            search.send_keys(Keys.BACKSPACE)
+            print(f"🔍 Đang lọc danh sách với từ khóa: '{kw}'...")
+            search.send_keys(kw)
+            time.sleep(3)
 
-        filtered_items = driver.find_elements(By.XPATH, exact_xpath)
-        if not filtered_items:
-            filtered_result = WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.XPATH, contains_xpath))
-            )
-        else:
-            filtered_result = filtered_items[0]
+            filtered_items = driver.find_elements(By.XPATH, chat_item_xpath)
+            matched_filtered = _pick_chat_candidate(filtered_items, clean_chat_name)
+            if matched_filtered:
+                break
 
+        if not matched_filtered:
+            raise RuntimeError(f"Không tìm thấy nhóm '{chat_name}' trong kết quả Filter.")
+
+        filtered_result, txt, _ = matched_filtered
+        print(f"👉 Chọn nhóm từ Filter: '{txt}'")
         _activate_chat_item(driver, filtered_result)
         editor = get_chat_editor(driver, timeout=15)
         if editor:
@@ -326,7 +338,7 @@ def send_message(driver, message: str, dry_run: bool = False) -> bool:
 
         time.sleep(3)
         display_screenshot(driver, "after_sending_message.png")
-        print("✅ Đã gửi thành công mẫu báo cáo tổng thể lên nhóm GetReport!")
+        print("✅ Đã gửi thành công mẫu báo cáo tổng thể lên nhóm Teams!")
         return True
     except Exception as e:
         print(f"❌ Lỗi khi gửi tin nhắn: {e}")

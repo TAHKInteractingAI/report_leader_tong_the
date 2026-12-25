@@ -21,12 +21,9 @@ def get_hcm_now() -> datetime.datetime:
 
 TEAMS_EMAIL = os.getenv("TEAMS_EMAIL")
 TEAMS_PASSWORD = os.getenv("TEAMS_PASSWORD")
-TEAMS_CHAT = os.getenv("TEAMS_CHAT") or "GetReport"
+TEAMS_CHAT = os.getenv("TEAMS_CHAT") or "iX000s iSSale Tổng Thể BASE.NỆN50k*iCrazyMởRộng"
 
-SPREADSHEET_ID = (
-    os.getenv("SPREADSHEET_ID")
-    or "1ix1D8qMD6DYTsCWtxevoUfBde8FP2vx_UF_bmKzFBng"
-)
+SPREADSHEET_ID = os.getenv("SPREADSHEET_ID")
 REPORT_SHEET_NAME = os.getenv("REPORT_SHEET_NAME", "tổng thể")
 
 SCOPES = [

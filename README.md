@@ -1,37 +1,66 @@
-# Report Leader - Tổng Thể (GetReport)
+# SAM Report Bot
 
-Tự động đọc cột A của tab **`tổng thể`** trong Google Sheets **Report Leader** và gửi vào nhóm **`GetReport`** trên MS Teams (`teams.live.com/v2/`) qua tài khoản **Bot SAM** lúc **10:10 sáng hằng ngày (giờ Việt Nam - Asia/Ho_Chi_Minh)**.
+Bot tự động tổng hợp dữ liệu báo cáo từ Google Sheets và đăng lên một cuộc hội thoại MS Teams theo lịch trình.
 
-## GitHub Actions Secrets
+Repository không chứa thông tin tài khoản, phiên đăng nhập, ID bảng dữ liệu hoặc ID cuộc trò chuyện.
 
-Vào **Settings → Secrets and variables → Actions → New repository secret**:
+## Tính năng
 
-- `GOOGLE_CREDENTIALS`: Toàn bộ nội dung JSON của Service Account (nhớ share file `Report Leader` quyền **Viewer** cho `client_email` và bật **Google Sheets API**).
-- `TEAMS_SESSION`: Chuỗi session nén `zlib` + `base64` của Bot SAM (`teams_session.txt`).
-- `SPREADSHEET_ID`: `1ix1D8qMD6DYTsCWtxevoUfBde8FP2vx_UF_bmKzFBng` (hoặc dùng mặc định).
+- Đọc dữ liệu báo cáo từ Google Sheets.
+- Định dạng và gửi mẫu tổng thể vào MS Teams.
+- Hỗ trợ chế độ dry-run để kiểm tra trước khi gửi.
+- Chạy thủ công hoặc theo lịch trong GitHub Actions.
 
-_(Không cần `TEAMS_CHAT_URL` vì bot tự điều hướng vào nhóm `GetReport` trên `teams.live.com/v2/`)._
+## Yêu cầu
 
-## Đưa lên GitHub & Chạy thử
+- Python 3.12+
+- Google Service Account có quyền đọc bảng dữ liệu.
+- Phiên đăng nhập hợp lệ của tài khoản bot MS Teams.
+- Quyền truy cập cuộc hội thoại đích.
+
+## Cấu hình
+
+Chạy bot bằng GitHub Actions hoặc máy cục bộ. Không commit bất kỳ credential hoặc session nào.
+
+Các secret cần thiết trong **Settings → Secrets and variables → Actions**:
+
+| Tên                  | Mục đích                                            |
+| -------------------- | --------------------------------------------------- |
+| `GOOGLE_CREDENTIALS` | Nội dung JSON credential của Google Service Account |
+| `TEAMS_SESSION`      | Phiên đăng nhập đã mã hóa của tài khoản bot         |
+| `SPREADSHEET_ID`     | ID của bảng dữ liệu nguồn                           |
+
+Các biến tùy chọn:
+
+- `TEAMS_CHAT`: tên hoặc thông tin định danh cuộc hội thoại đích.
+- `REPORT_SHEET_NAME`: tên tab nguồn.
+
+Trước khi chạy, chia sẻ bảng dữ liệu cho địa chỉ `client_email` trong credential với quyền đọc tối thiểu. Không lưu credential hoặc session trong repository.
+
+## Chạy cục bộ
 
 ```bash
-git init -b main
-git status
-git add .
-git commit -m "Setup SAM Bot overall report for GetReport at 10:10 AM"
-gh repo create TAHKInteractingAI/sam-report-tong-the --private --source=. --remote=origin --push
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+python main.py --dry-run
 ```
 
-Sau khi nạp đủ Secrets:
+Điền giá trị vào `.env` sau khi tạo từ `.env.example`.
 
-1. Vào Actions → SAM Bot - GetReport Tổng Thể → Run workflow (để trống ô Gửi thật vào nhóm GetReport) để test dry-run + tải artifact teams-screenshots xem ảnh chụp màn hình.
-2. Khi dry-run chạy xanh, chọn tích Gửi thật vào nhóm GetReport để kiểm tra tin nhắn lên nhóm GetReport.
+## GitHub Actions
 
----
+1. Nạp toàn bộ secret ở mục **Cấu hình**.
+2. Vào **Actions** và chọn workflow của bot.
+3. Chạy với chế độ dry-run trước.
+4. Chỉ bật chế độ gửi thật sau khi kiểm tra kết quả.
 
-### Việc cần làm ngay bây giờ (vì gần 10h10 sáng rồi)
+Log và screenshot chụp trong pipeline phải được xem xét trước khi chia sẻ công khai.
 
-1. Thay các file trên vào thư mục `sam-report-tong-the/`, **đưa `GOOGLE_CREDENTIALS.json` và `teams_session.txt` ra ngoài thư mục**.
-2. Kiểm tra `git status` chắc chắn không còn file bí mật nào → push lên repo `TAHKInteractingAI/sam-report-tong-the`.
-3. Nạp 3 secret (`GOOGLE_CREDENTIALS`, `TEAMS_SESSION`, `SPREADSHEET_ID`) và share quyền **Viewer** file `Report Leader` cho `sam-report-bot@banded-coder-516503-g3.iam.gserviceaccount.com`.
-4. Chạy **Run workflow** ở chế độ dry-run trước, xem artifact `teams-screenshots` thấy mở đúng nhóm `GetReport` là xong!
+## Bảo mật
+
+- Không commit `.env`, file JSON credential, file session hoặc screenshot.
+- Không đăng ID bảng dữ liệu, địa chỉ tài khoản bot hoặc thông tin phiên đăng nhập.
+- Xoay credential/session ngay nếu có nghi ngờ bị lộ.
+- Giữ repository ở chế độ private nếu dữ liệu hoặc quy trình không phù hợp công khai.

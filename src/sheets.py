@@ -71,8 +71,12 @@ def fetch_sheet_rows(
 
 
 def load_report_content(spreadsheet_id: Optional[str] = None) -> List[List[Any]]:
-    sheet_id = (spreadsheet_id or SPREADSHEET_ID).strip()
+    sheet_id = (spreadsheet_id or SPREADSHEET_ID or "").strip()
+    if not sheet_id:
+        raise ValueError(
+            "Không tìm thấy SPREADSHEET_ID. Vui lòng cấu hình secret hoặc biến môi trường."
+        )
     client = get_gspread_client()
     spreadsheet = client.open_by_key(sheet_id)
-    print(f"✅ Đã mở bảng tính: {spreadsheet.title} (ID: {sheet_id})")
+    print("✅ Đã mở bảng tính nguồn.")
     return fetch_sheet_rows(spreadsheet, REPORT_SHEET_NAME)
